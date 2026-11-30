@@ -1,4 +1,6 @@
-# Internal 0.5.0 checkpoint — not a final APK
+# Internal 0.6.0 checkpoint — not a final APK
+
+The 0.5.0 corrected native desktop execution test passed (run 46355873381). This checkpoint adds ARM64 Linux native execution and Android NDK cross-link/ELF validation gates, plus a read-only BN6 active-folder/deck snapshot. These new CI gates have not yet run. The current APK still launches mGBA; native gameplay, separate rendering and all enhancements are incomplete. Historical sections below describe older checkpoints and are not current instructions.
 
 See NATIVE-ROADMAP.md for status and limitations.
 

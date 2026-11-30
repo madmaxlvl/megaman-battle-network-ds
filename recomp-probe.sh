@@ -24,3 +24,7 @@ cmake --build "$WORK/build" --target codegen_tests --parallel 2
 ctest --test-dir "$WORK/build" -R '^codegen_tests$' --output-on-failure --no-tests=error
 bash "$(dirname "$0")/build-native-host.sh" "$WORK/gbarecompx" "$WORK/native-build" "$WORK/synthetic/generated" "$WORK/synthetic/test.gba" synthetic
 printf 'Host compiler and original synthetic cartridge native execution verified; no commercial cartridge execution verified.\n'
+
+if [[ "${BN_PROBE_ANDROID:-0}" == 1 ]]; then
+  bash "$(dirname "$0")/build-android-native-probe.sh" "$WORK/gbarecompx" "$WORK/synthetic/generated" "$WORK/synthetic/test.gba"
+fi

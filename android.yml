@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       probe_recompiler:
-        description: "Test generated native execution on host (no commercial ROMs)"
+        description: "Test native x86/ARM64 execution and Android ARM64 cross-link (no commercial ROMs)"
         type: boolean
         default: true
   push:
@@ -48,13 +48,13 @@ jobs:
       - name: Verify APK and package
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.5.0-internal.apk
-          APK=build-output/BattleNetworkDS-0.5.0-internal.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.6.0-internal.apk
+          APK=build-output/BattleNetworkDS-0.6.0-internal.apk
           unzip -t "$APK"
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libpetbridge.so'
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          (cd build-output; sha256sum BattleNetworkDS-0.5.0-internal.apk > APK-SHA256.txt)
+          (cd build-output; sha256sum BattleNetworkDS-0.6.0-internal.apk > APK-SHA256.txt)
       - uses: actions/upload-artifact@v7
         with:
           name: mGBA-corresponding-source
@@ -63,7 +63,26 @@ jobs:
   recompiler-probe:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
-      - run: bash scripts/recomp-probe.sh
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install pinned NDK
+        run: sdkmanager --install 'ndk;27.2.12479018'
+      - name: Execute synthetic native code and cross-link Android ARM64
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          BN_PROBE_ANDROID=1 bash scripts/recomp-probe.sh
+  arm64-native-probe:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+      - name: Execute generated code on ARM64 Linux
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          bash scripts/recomp-probe.sh

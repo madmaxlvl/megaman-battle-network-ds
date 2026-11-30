@@ -1,3 +1,19 @@
+# 0.6.0 internal checkpoint — not a player release
+
+## Verified baseline
+GitHub run 46355873381 passed Android and native host jobs. Native synthetic ARM output: R0=42, RAM=42, PC=080000e0, return depth 0 -> 0. No commercial game has executed natively. Android game sessions still use mGBA.
+
+## New gates (not yet executed in CI)
+- On x86_64 Linux: repeat the tested generated-code execution and upstream tests, then cross-compile the same generated C++ and runtime into an Android ARM64 executable with NDK 27.2.12479018. Verify ELF machine AArch64 and Android linker64, reject an unexpected dynamic C++ runtime dependency. This verifies compilation/linking only, not Android execution.
+- On ubuntu-24.04-arm: assert host uname is aarch64 and run the original generated-code and CPU/RAM/return assertions. This verifies ARM64 Linux, not Android or Thor.
+- No commercial ROMs, generated commercial code or intermediate APKs are uploaded. The synthetic executable stays on the CI runner. The opt-in manual native probe flag runs both gates.
+- The BN6 state snapshot now appends active folder index, 30 raw folder entries and 30 raw battle-deck slots. Entries with invalid IDs/codes/sentinels are reported unavailable. Validate the exact toolkit folder pointer; no writes. The addresses/packing derive from `src/emu/bn6.h` and `src/emu/bn6_chips.h` in https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless and are limited to the existing exact-hash gate. Live gameplay layout and slot meanings remain to be tested; raw deck slots are not a confirmed list of selectable chips. There is no new touchscreen folder editor yet.
+- Local tests passed for the cartridge parser, all ten ROM hashes/rejection, and shared state fixtures. Upstream network and Android NDK unavailable locally. New cross-link/runtime results require CI.
+
+## Next gate
+Private real ROM code generation, coverage review, and desktop boot followed by Android-native library/JNI lifecycle and actual device execution; no claim of complete conversion yet. Preserve original saves and mGBA fallback. Independent gameplay/PET rendering, direct menu interaction, independent audio timing, 32 enhancements, all campaigns and final APK remain required.
+
+## Previous checkpoint notes (historical)
 # 0.5.0 internal native development checkpoint — not a player release
 
 ## Evidence and scope

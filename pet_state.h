@@ -6,7 +6,8 @@
 namespace pet {
 struct State {
     // Existing Android indices 0..11 stay stable. New fields are appended.
-    std::array<int,18> data{};
+    // 18: active folder; 19..48: packed folder entries; 49..78: dealt deck.
+    std::array<int,79> data{};
 };
 template<class Read> State readBn6(Read read) {
     State s; auto& d=s.data; d.fill(-1); d[0]=0;
@@ -24,9 +25,18 @@ template<class Read> State readBn6(Read read) {
     int chat=read(0x02001b90u,1),flags=read(0x02009f38u,1);
     d[11]=(chat<0||flags<0)?-1:((chat!=0||(flags&0x80))?1:0);
     d[12]=read(0x02001b84u,1);d[13]=read(0x02001b85u,1); // map group and number
+    // Folder slot and contents are read-only. BN6 packs chip ID in bits 0..8
+    // and code in bits 9..15. Reject unsupported IDs/codes and sentinels.
+    auto chip=[&](uint32_t a){int v=read(a,2);return v>=0&&v<=0xffff&&(v&511)>0&&(v&511)<411&&(v>>9)<=26?v:-1;};
+    int slot=read(0x020047f9u,1);
+    int folderPtr=read(0x020093f8u,4);
+    if(slot>=0&&slot<3&&folderPtr==0x02002178){
+        d[18]=slot;
+        for(unsigned i=0;i<30;i++)d[19+i]=chip(static_cast<uint32_t>(folderPtr)+slot*60u+i*2u);
+    }
     if(d[1]==4&&(d[2]==8||d[2]==12)){
         int gauge=read(0x020352a0u,2); if(gauge>=0&&gauge<=0x4000)d[14]=gauge;
-        if(d[0]==2){d[15]=read(0x020364c7u,1);d[16]=read(0x020364c8u,1);d[17]=read(0x020364c1u,1);}
+        if(d[0]==2){for(unsigned i=0;i<30;i++)d[49+i]=chip(0x0203cdb0u+i*2u);d[15]=read(0x020364c7u,1);d[16]=read(0x020364c8u,1);d[17]=read(0x020364c1u,1);}
     }
     return s;
 }
