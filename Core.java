@@ -5,7 +5,7 @@ final class Core {
     static native void close();
     static native double fps();
     static native int rate();
-    static native void frame(int keys,int[] pixels);
+    static native void frame(int keys,int[] pixels,int gaugeMultiplier);
     static native int[] petSnapshot();
     static native int sound(short[] pcm);
     static native byte[] save(boolean state);

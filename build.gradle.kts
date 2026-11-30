@@ -7,8 +7,8 @@ android {
         applicationId = "com.battlenetworkds.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.9.0-internal"
+        versionCode = 11
+        versionName = "0.9.1-private-conversion"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") } }
     }

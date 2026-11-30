@@ -45,3 +45,6 @@ The mGBA core is upstream open source; its license, exact revision and correspon
 
 ## 0.9.0 consolidated internal integration
 See [RELEASE-GATE.md](RELEASE-GATE.md) for the new private batch conversion, ROM-patch support, BN6 chip catalog and live tracker, and remaining release gates. Android gameplay remains mGBA. No intermediate APK is distributed.
+
+## 0.9.1 private conversion and gameplay assists
+See LOCAL-CONVERSION.md for the local compiler artifact and private code-generation workflow. This update adds opt-in BN6 Always Run and faster Custom Gauge (1x–4x) to the compatibility engine, with per-ROM settings. Fixture tested only. Android native gameplay is not implemented; no intermediate APK published.

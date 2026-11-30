@@ -41,6 +41,12 @@ jobs:
         run: python3 scripts/test-native-profiles.py
       - name: Test shared PET state reader
         run: bash scripts/test-pet-state.sh
+      - name: Validate private boot acceptance fixtures
+        run: python3 scripts/test-private-boot.py
+      - name: Test gameplay assists and local conversion safety
+        run: |
+          bash scripts/test-enhancements.sh
+          python3 scripts/test-local-convert.py
       - name: Compile mGBA core
         run: bash scripts/prepare-core.sh
       - name: Build Android APK
@@ -48,13 +54,13 @@ jobs:
       - name: Verify APK and package
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.9.0-internal.apk
-          APK=build-output/BattleNetworkDS-0.9.0-internal.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.9.1-private-conversion.apk
+          APK=build-output/BattleNetworkDS-0.9.1-private-conversion.apk
           unzip -t "$APK"
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libpetbridge.so'
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          (cd build-output; sha256sum BattleNetworkDS-0.9.0-internal.apk > APK-SHA256.txt)
+          (cd build-output; sha256sum BattleNetworkDS-0.9.1-private-conversion.apk > APK-SHA256.txt)
       - uses: actions/upload-artifact@v7
         with:
           name: mGBA-corresponding-source
@@ -85,4 +91,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = aarch64
+          export RECOMP_WORK="$RUNNER_TEMP/bn-recomp"
           bash scripts/recomp-probe.sh
+          bash scripts/package-local-tools.sh "$RECOMP_WORK" "$RUNNER_TEMP/bn-local-tools"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BattleNetworkDS-local-tools-linux-arm64
+          path: ${{ runner.temp }}/bn-local-tools/
+          if-no-files-found: error

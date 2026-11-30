@@ -3,6 +3,7 @@
 Does not upload any user files. Never claims a successful game boot from codegen.
 """
 import pathlib, sys, importlib.util, json, subprocess, os, tempfile
+from importlib.machinery import SourceFileLoader
 romdir,work,root,up=map(pathlib.Path,sys.argv[1:]); spec=importlib.util.spec_from_file_location('profiles',root/'scripts/native-profiles.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 report={code:{'status':'missing'} for code in m.PROFILES}
 for path in sorted(romdir.iterdir()):
@@ -21,8 +22,11 @@ for path in sorted(romdir.iterdir()):
   if os.environ.get('BN_LINK_GAME')=='1':
    with (dest/'link.log').open('w') as log:subprocess.run(['bash',str(root/'scripts/build-native-host.sh'),str(up),str(dest/'host'),str(gen),str(dest/'cartridge.gba'),'game'],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=7200)
    rec['status']='desktop-linked-not-executed'
- except (OSError,RuntimeError,subprocess.SubprocessError) as e:rec['status']='failed';rec['error']=str(e)
+   if os.environ.get('BN_BOOT_GAME')=='1':
+    spec2=importlib.util.spec_from_loader('private_boot',SourceFileLoader('private_boot',str(root/'scripts/private-boot.py')));boot=importlib.util.module_from_spec(spec2);spec2.loader.exec_module(boot)
+    rec['boot']=boot.boot(dest/'host/bn_native_host',dest/'cartridge.gba',pathlib.Path(os.environ['BN_PRIVATE_BIOS']),dest/'boot');rec['status']='boot-smoke-only-not-campaign-validated'
+ except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:rec['status']='failed';rec['error']=str(e)
  finally:
   (work/'private-report.json').write_text(json.dumps(report,indent=2)+'\n');print(code,rec['status'],flush=True)
 (work/'private-report.json').write_text(json.dumps(report,indent=2)+'\n')
-if any(x['status'] not in ('generated-not-executed','desktop-linked-not-executed') for x in report.values()):sys.exit(1)
+if any(x['status'] not in (('boot-smoke-only-not-campaign-validated',) if os.environ.get('BN_BOOT_GAME')=='1' else ('generated-not-executed','desktop-linked-not-executed')) for x in report.values()):sys.exit(1)

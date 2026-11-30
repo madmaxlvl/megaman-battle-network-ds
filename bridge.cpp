@@ -10,6 +10,7 @@
 #include <cstdarg>
 #include "libretro.h"
 #include "pet_state.h"
+#include "enhancements.h"
 namespace {
 void* handle=nullptr; bool loaded=false, initialized=false; std::string err, directory, romPath;
 std::vector<uint8_t> rom; std::vector<int16_t> audio; std::vector<jint> video(240*160,0xff000000);
@@ -54,12 +55,25 @@ if(api_version_p()!=RETRO_API_VERSION){closeCore();return e->NewStringUTF("Incom
 extern "C" JNIEXPORT void JNICALL JNI(close)(JNIEnv*,jclass){closeCore();}
 extern "C" JNIEXPORT jdouble JNICALL JNI(fps)(JNIEnv*,jclass){return fps;}
 extern "C" JNIEXPORT jint JNICALL JNI(rate)(JNIEnv*,jclass){return static_cast<jint>(rate+0.5);}
-extern "C" JNIEXPORT void JNICALL JNI(frame)(JNIEnv* e,jclass,jint keys,jintArray pixels){if(!loaded)return;mask=keys;audio.clear();run_p();e->SetIntArrayRegion(pixels,0,video.size(),video.data());}
+static int readRam(uint32_t address,unsigned count);
+static bool writeGauge(uint16_t expected,uint16_t value){
+ constexpr uint32_t address=0x020352a0u;
+ for(const auto& d:memoryMaps){if(d.start!=0x02000000u||!d.ptr||(d.flags&RETRO_MEMDESC_CONST)||address-d.start>d.len||2>d.len-(address-d.start))continue;
+  auto* p=static_cast<uint8_t*>(d.ptr)+d.offset+address-d.start;
+  if((unsigned(p[0])|(unsigned(p[1])<<8))!=expected)return false;
+  p[0]=value&255;p[1]=value>>8;return true;
+ }return false;
+}
+extern "C" JNIEXPORT void JNICALL JNI(frame)(JNIEnv* e,jclass,jint keys,jintArray pixels,jint gaugeMultiplier){
+ if(!loaded)return;mask=keys;audio.clear();
+ if(gaugeMultiplier>=2&&gaugeMultiplier<=4){auto before=pet::readBn6(readRam);run_p();auto after=pet::readBn6(readRam);int value=pet::fasterGauge(before,after,gaugeMultiplier);if(value>=0)writeGauge(static_cast<uint16_t>(after.data[14]),static_cast<uint16_t>(value));}else run_p();
+ e->SetIntArrayRegion(pixels,0,video.size(),video.data());
+}
 extern "C" JNIEXPORT jint JNICALL JNI(sound)(JNIEnv* e,jclass,jshortArray dest){size_t n=std::min(audio.size(),static_cast<size_t>(e->GetArrayLength(dest)));e->SetShortArrayRegion(dest,0,n,audio.data());return n;}
 extern "C" JNIEXPORT jbyteArray JNICALL JNI(save)(JNIEnv* e,jclass,jboolean state){if(!loaded)return nullptr;size_t n=state?serialize_size_p():get_memory_size_p(RETRO_MEMORY_SAVE_RAM);if(!n||n>64*1024*1024)return nullptr;std::vector<uint8_t> b(n);if(state){if(!serialize_p(b.data(),n))return nullptr;}else{auto* p=get_memory_data_p(RETRO_MEMORY_SAVE_RAM);if(!p)return nullptr;memcpy(b.data(),p,n);}auto a=e->NewByteArray(n);e->SetByteArrayRegion(a,0,n,reinterpret_cast<jbyte*>(b.data()));return a;}
 extern "C" JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv* e,jclass,jbyteArray a,jboolean state){if(!loaded||!a)return false;size_t n=e->GetArrayLength(a);if(!n||n>64*1024*1024)return false;std::vector<uint8_t> b(n);e->GetByteArrayRegion(a,0,n,reinterpret_cast<jbyte*>(b.data()));if(state)return unserialize_p(b.data(),n);auto* p=get_memory_data_p(RETRO_MEMORY_SAVE_RAM);size_t cap=get_memory_size_p(RETRO_MEMORY_SAVE_RAM);if(!p||n>cap)return false;memset(p,0xff,cap);memcpy(p,b.data(),n);return true;}
 
-// Read only mapped EWRAM; called on the emulator thread. No speculative writes.
+// Bounded mapped RAM reads; gauge writes are separately guarded above.
 static int readRam(uint32_t address,unsigned count){
  if(!loaded||count<1||count>4)return -1;
  uint32_t base=(address>=0x02000000u&&address<0x02040000u)?0x02000000u:(address>=0x03000000u&&address<0x03008000u)?0x03000000u:0;if(!base)return -1;
@@ -69,7 +83,7 @@ static int readRam(uint32_t address,unsigned count){
 }
 extern "C" JNIEXPORT jintArray JNICALL JNI(petSnapshot)(JNIEnv* e,jclass){
  // Java gates this reader on both exact BN6 hashes before calling.
- auto s=pet::readBn6(readRam);std::array<jint,143> data{};
+ auto s=pet::readBn6(readRam);std::array<jint,150> data{};
  std::copy(s.data.begin(),s.data.end(),data.begin());
  auto a=e->NewIntArray(data.size());if(a)e->SetIntArrayRegion(a,0,data.size(),data.data());return a;
 }

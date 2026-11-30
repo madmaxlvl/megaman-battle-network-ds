@@ -22,7 +22,7 @@ fi
 # Add only a guarded include to the private checkout, once. Keep framework files otherwise untouched.
 LINE='include("${BN_NATIVE_TARGETS}" OPTIONAL)'
 if ! grep -Fxq "$LINE" "$UPSTREAM/CMakeLists.txt"; then printf '\n%s\n' "$LINE" >> "$UPSTREAM/CMakeLists.txt"; fi
-RAYLIB=OFF; if [[ "$KIND" == game ]]; then RAYLIB=ON; fi
+RAYLIB=OFF; if [[ "$KIND" == game && "${BN_HEADLESS:-0}" != 1 ]]; then RAYLIB=ON; fi
 cmake -S "$UPSTREAM" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGBARECOMP_USE_RAYLIB="$RAYLIB" -DGBA_COSIM=OFF -DGBARECOMP_BUILD_ORACLE=OFF \
   -DBN_NATIVE_TARGETS="$ROOT/native/host/targets.cmake" -DBN_NATIVE_KIND="$KIND" -DBN_GENERATED_DIR="$GENERATED" -DBN_HOST_DIR="$ROOT/native/host" -DBN_ROM_SHA1="$SHA" -DBN_GAME_NAME='Battle Network DS (private experiment)'
 cmake --build "$BUILD" --target bn_native_host --parallel 2

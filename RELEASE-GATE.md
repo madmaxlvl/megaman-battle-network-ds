@@ -17,3 +17,12 @@ BN6 exact revisions: chip names, codes, base damage, element, rarity, MB, librar
 - Android app-integrated native session, independent displays and PET rendering, game-aware touch operations, original assets and audio with independently controlled gameplay speed.
 - All 32 requested enhancements using reviewed game-specific hooks; original saves and compatibility mode preserved.
 - Physical Thor validation, production signing, reproducible release, verified APK and source. Do not publish until these gates are satisfied.
+
+## Integration-plus build
+- BN6 ROM-derived chip icons and card artwork decoded locally from exact cartridges.
+- Independent bottom-screen Custom Screen presentation; touch translates to verified original cursor input and A only at the target. Unsupported mode or unstable cursor falls back or cancels. Top screen remains frozen at last gameplay frame, not simultaneous live rendering.
+- Private real-game boot smoke: `BN_BOOT_GAME=1 BN_PRIVATE_BIOS=/private/gba_bios.bin bash scripts/build-private-collection.sh /private/roms /private/bn-build`. Requires the exact retail BIOS revision accepted by the pinned upstream recipe, or implementation of a matching clean-room BIOS configuration. No BIOS is supplied. This uses the native desktop headless host, not Android. A run must reach 600 PPU frames, produce a valid nonuniform framebuffer and produce coverage diagnostics; even a pass is not campaign validation or proof of fully static coverage. No real ROM execution has been run here.
+- 1.0 remains blocked by native Android game-session integration, full campaign validation, complete gameplay enhancements and independent audio/dual-screen runtime.
+
+## 0.9.1 private conversion
+Public ARM64 job packages the pinned native Linux compiler tools, without ROMs or generated game code. Local conversion accepts exact ROMs and writes private source and a sanitized summary outside the repo. Still requires compatible Linux userspace. Always Run and faster Custom Gauge are experimental, exact BN6 only; unit tested, not game tested. The final acceptance requirements above remain open.
