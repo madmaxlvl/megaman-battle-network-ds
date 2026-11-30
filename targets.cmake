@@ -18,6 +18,17 @@ if(BN_NATIVE_KIND STREQUAL "synthetic" OR BN_NATIVE_KIND STREQUAL "game")
   target_compile_definitions(bn_native_host PRIVATE BN_TEST_SHA1="${BN_ROM_SHA1}" BN_GAME_SHA1="${BN_ROM_SHA1}" BN_GAME_NAME="${BN_GAME_NAME}")
   target_link_gbarecomp_runtime_stack(bn_native_host)
   if(ANDROID)
+    # The runtime (not just the raylib backend) includes this vendored header.
+    set(BN_ANDROID_GLUE "${CMAKE_CURRENT_SOURCE_DIR}/platform/android/native_app_glue")
+    if(NOT EXISTS "${BN_ANDROID_GLUE}/android_native_app_glue.h")
+      message(FATAL_ERROR "Pinned Android native app glue header is missing")
+    endif()
+    target_include_directories(gbarecomp_runtime PRIVATE "${BN_ANDROID_GLUE}")
     target_link_libraries(bn_native_host PRIVATE log android dl)
+    if(BN_NATIVE_KIND STREQUAL "synthetic")
+      # Standalone CLI probe has no NativeActivity or raylib window.
+      # Never use this headless shim in the game application.
+      target_sources(bn_native_host PRIVATE "${BN_HOST_DIR}/android_probe_glue.cpp")
+    endif()
   endif()
 endif()

@@ -1,3 +1,7 @@
+# 0.6.0 Android cross-link repair
+
+GitHub run 46356593768 passed Android APK compilation and native synthetic execution on x86_64 and ARM64 Linux. Android cross-compilation stopped at mobile_platform.cpp because the vendored android_native_app_glue.h directory was not on the runtime include path. The target configuration now adds it explicitly. A standalone synthetic CLI-only Android shim provides a null GetAndroidApp() so the upstream runtime does not require a raylib NativeActivity for the probe. It is not linked into the real game or Android APK. Strict original CPU/memory/ELF checks remain unchanged. Cross-linking and device execution still require validation.
+
 # 0.6.0 internal checkpoint — not a player release
 
 ## Verified baseline
