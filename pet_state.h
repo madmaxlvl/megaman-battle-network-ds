@@ -7,7 +7,7 @@ namespace pet {
 struct State {
     // Existing Android indices 0..11 stay stable. New fields are appended.
     // 18: active folder; 19..48: packed folder entries; 49..78: dealt deck.
-    std::array<int,79> data{};
+    std::array<int,143> data{};
 };
 template<class Read> State readBn6(Read read) {
     State s; auto& d=s.data; d.fill(-1); d[0]=0;
@@ -34,6 +34,8 @@ template<class Read> State readBn6(Read read) {
         d[18]=slot;
         for(unsigned i=0;i<30;i++)d[19+i]=chip(static_cast<uint32_t>(folderPtr)+slot*60u+i*2u);
     }
+    // Library/PA flags: 0x1e20 + id, MSB-first, read only.
+    if(d[3]>=0&&d[4]>0)for(unsigned i=0;i<64;i++)d[79+i]=read(0x02001c88u+0x1e20u/8u+i,1);
     if(d[1]==4&&(d[2]==8||d[2]==12)){
         int gauge=read(0x020352a0u,2); if(gauge>=0&&gauge<=0x4000)d[14]=gauge;
         if(d[0]==2){for(unsigned i=0;i<30;i++)d[49+i]=chip(0x0203cdb0u+i*2u);d[15]=read(0x020364c7u,1);d[16]=read(0x020364c8u,1);d[17]=read(0x020364c1u,1);}

@@ -42,3 +42,6 @@ The mGBA core is upstream open source; its license, exact revision and correspon
 - Fast-forward feeds all generated audio to AudioTrack and requests speed with pitch 1.0. If the device rejects a setting, the old speed is restored; use explicit 1x–4x buttons in System. This preserves pitch, not original music tempo; independent music timing is not implemented. Audible smoothness and supported speed range need device tests.
 - All original save paths and package ID are retained. GitHub hosted debug signing keys can differ between runs. Export battery saves before replacing the installed APK; if Android rejects an update for signature mismatch, do not uninstall until saves and ROMs are backed up. Save states are core-specific and not a substitute for battery save backups.
 - Native BN6 asset extraction and menu adapter evidence: ROM-ANALYSIS.md. New build has not been compiled or tested on Thor at packaging time.
+
+## 0.9.0 consolidated internal integration
+See [RELEASE-GATE.md](RELEASE-GATE.md) for the new private batch conversion, ROM-patch support, BN6 chip catalog and live tracker, and remaining release gates. Android gameplay remains mGBA. No intermediate APK is distributed.

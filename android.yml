@@ -48,20 +48,20 @@ jobs:
       - name: Verify APK and package
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.6.0-internal.apk
-          APK=build-output/BattleNetworkDS-0.6.0-internal.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.9.0-internal.apk
+          APK=build-output/BattleNetworkDS-0.9.0-internal.apk
           unzip -t "$APK"
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libpetbridge.so'
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          (cd build-output; sha256sum BattleNetworkDS-0.6.0-internal.apk > APK-SHA256.txt)
+          (cd build-output; sha256sum BattleNetworkDS-0.9.0-internal.apk > APK-SHA256.txt)
       - uses: actions/upload-artifact@v7
         with:
           name: mGBA-corresponding-source
           path: build-output/mgba-corresponding-source.tar.gz
           if-no-files-found: error
   recompiler-probe:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
+    if: ${{ github.event_name == 'push' || inputs.probe_recompiler }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -76,7 +76,7 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           BN_PROBE_ANDROID=1 bash scripts/recomp-probe.sh
   arm64-native-probe:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
+    if: ${{ github.event_name == 'push' || inputs.probe_recompiler }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 55
     steps:

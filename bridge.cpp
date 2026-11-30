@@ -69,7 +69,7 @@ static int readRam(uint32_t address,unsigned count){
 }
 extern "C" JNIEXPORT jintArray JNICALL JNI(petSnapshot)(JNIEnv* e,jclass){
  // Java gates this reader on both exact BN6 hashes before calling.
- auto s=pet::readBn6(readRam);std::array<jint,79> data{};
+ auto s=pet::readBn6(readRam);std::array<jint,143> data{};
  std::copy(s.data.begin(),s.data.end(),data.begin());
  auto a=e->NewIntArray(data.size());if(a)e->SetIntArrayRegion(a,0,data.size(),data.data());return a;
 }
