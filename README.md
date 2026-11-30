@@ -1,3 +1,7 @@
+# BattleNetworkDS 0.3.0-dev
+
+See NATIVE-ROADMAP.md for the new ROM installation foundation and limitations. This release still uses mGBA.
+
 # Mega Man Battle Network DS — 0.1.0-dev
 
 Independent, unofficial Android development milestone for the AYN Thor. This is source code, not a finished APK. It contains a real libretro frontend, native JNI core bridge, locally imported ROM library, fixed-page PET-inspired UI, dual-display Presentation attempt and single-display fallback. No commercial ROMs or artwork are included.
@@ -24,3 +28,11 @@ All code in this bundle is uncompiled on the target Android toolchain and untest
 ## Licensing
 
 The mGBA core is upstream open source; its license, exact revision and corresponding source are generated at build time. See https://github.com/libretro/mgba and https://github.com/mgba-emu/mgba. This project is not affiliated with Capcom. Do not commit user ROMs, saves, extracted proprietary art or signing secrets to a public repository.
+
+## 0.2.0-dev update (supersedes 0.1.0 instructions above)
+
+- Launcher tries to put the main activity on the largest public display; peer presentation uses all active public displays and falls back to a separate activity when Android rejects a presentation. Display role can be swapped in System. One emulator session owns both surfaces. No root permissions. Thor hardware behavior remains unverified; enable both displays in the Thor system settings. If only one display is exposed, the app uses its single-display split layout. LINK > COPY REPORT lists IDs, flags, resolution, and connection path.
+- Removed virtual gamepad page. Physical gamepad handles gameplay. Y switches PET UI focus, X manually routes the current real GBA frame to the PET screen and back. In the experimental BN6 US rev 0 adapters, original PET and Custom Screen frames route automatically; top shows the last gameplay frame while the original GBA menu occupies its only framebuffer. Touching the original PET root row or the ROM-derived shortcut attempts selection through actual GBA inputs. In other ROMs, Open PET sends START and routes manually (use X to return). This is genuine native menu rendering, not independent simultaneous game rendering. Original lists retain their own in-game paging/scrolling; app pages have no scroll containers. Full custom touch menus and independent top rendering remain future work.
+- Fast-forward feeds all generated audio to AudioTrack and requests speed with pitch 1.0. If the device rejects a setting, the old speed is restored; use explicit 1x–4x buttons in System. This preserves pitch, not original music tempo; independent music timing is not implemented. Audible smoothness and supported speed range need device tests.
+- All original save paths and package ID are retained. GitHub hosted debug signing keys can differ between runs. Export battery saves before replacing the installed APK; if Android rejects an update for signature mismatch, do not uninstall until saves and ROMs are backed up. Save states are core-specific and not a substitute for battery save backups.
+- Native BN6 asset extraction and menu adapter evidence: ROM-ANALYSIS.md. New build has not been compiled or tested on Thor at packaging time.

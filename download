@@ -9,3 +9,10 @@ app/src/main/assets/upstream/
 *.state
 *.jks
 *.keystore
+
+*.nds
+*.7z
+private-roms/
+private-generated/
+recomp-work/
+*.bios

@@ -1,6 +1,11 @@
 name: BattleNetworkDS Android
 on:
   workflow_dispatch:
+    inputs:
+      probe_recompiler:
+        description: "Also test the experimental host recompiler toolchain"
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
@@ -30,6 +35,8 @@ jobs:
           sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
           test -x "${ANDROID_HOME}/ndk/27.2.12479018/ndk-build"
           test -x "${ANDROID_HOME}/cmake/3.22.1/bin/cmake"
+      - name: Test cartridge package parser
+        run: bash scripts/test-cartridge.sh
       - name: Compile mGBA core
         run: bash scripts/prepare-core.sh
       - name: Build Android APK
@@ -37,18 +44,18 @@ jobs:
       - name: Verify APK and package
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.1.0-dev.apk
-          APK=build-output/BattleNetworkDS-0.1.0-dev.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.3.0-dev.apk
+          APK=build-output/BattleNetworkDS-0.3.0-dev.apk
           unzip -t "$APK"
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libpetbridge.so'
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          (cd build-output; sha256sum BattleNetworkDS-0.1.0-dev.apk > APK-SHA256.txt)
+          (cd build-output; sha256sum BattleNetworkDS-0.3.0-dev.apk > APK-SHA256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: BattleNetworkDS-0.1.0-dev
+          name: BattleNetworkDS-0.3.0-dev
           path: |
-            build-output/BattleNetworkDS-0.1.0-dev.apk
+            build-output/BattleNetworkDS-0.3.0-dev.apk
             build-output/APK-SHA256.txt
             build-output/mGBA-source.txt
           if-no-files-found: error
@@ -57,3 +64,10 @@ jobs:
           name: mGBA-corresponding-source
           path: build-output/mgba-corresponding-source.tar.gz
           if-no-files-found: error
+  recompiler-probe:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/recomp-probe.sh
