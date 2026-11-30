@@ -853,7 +853,7 @@ jobs:
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           (cd build-output; sha256sum BattleNetworkDS-0.3.0-dev.apk > APK-SHA256.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: BattleNetworkDS-0.3.0-dev
           path: |
@@ -861,12 +861,12 @@ jobs:
             build-output/APK-SHA256.txt
             build-output/mGBA-source.txt
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mGBA-corresponding-source
           path: build-output/mgba-corresponding-source.tar.gz
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: BattleNetworkDS-project-source
           path: ${{ runner.temp }}/bn-source/project.zip
@@ -877,11 +877,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: BattleNetworkDS-project-source
       - name: Build pinned host recompiler tools (no game ROMs)
         run: |
           set -euo pipefail
           unzip -q project.zip -d source
+          # The pinned CLI returns 2 for --help without a ROM argument.
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          p = Path("source/scripts/recomp-probe.sh")
+          s = p.read_text()
+          old = '"$WORK/build/gba_recompile" --help'
+          new = r'''help_status=0
+          "$WORK/build/gba_recompile" --help > "$WORK/recompiler-help.txt" 2>&1 || help_status=$?
+          cat "$WORK/recompiler-help.txt"
+          if [[ "$help_status" != 0 && "$help_status" != 2 ]]; then
+            exit "$help_status"
+          fi
+          grep -Fq -- 'gba_recompile --rom' "$WORK/recompiler-help.txt"
+          test -x "$WORK/build/gba_scan"
+          '''.strip()
+          assert s.count(old) == 1, "Unexpected probe script contents"
+          p.write_text(s.replace(old, new))
+          PYTHON
           bash source/scripts/recomp-probe.sh
