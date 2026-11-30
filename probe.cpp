@@ -31,7 +31,23 @@ int main(int argc, char** argv) {
     g_cpu.banked_sp[ARM_BANK_IRQ]=0x03007fa0u;
     g_cpu.banked_sp[ARM_BANK_SUPERVISOR]=0x03007fe0u;
     g_cpu.cpsr=CPSR_I_BIT|CPSR_F_BIT|0x1fu;
+    // Model a real generated caller: BX LR must unwind to the host,
+    // rather than dispatching the uncompiled sentinel as guest code.
+    const uint32_t return_pc = g_cpu.R[14];
+    const uint32_t initial_depth = runtime_call_stack_depth();
+    if (!runtime_has_static_entry(g_cpu.R[15], 0)) {
+        std::fputs("Missing static ARM entry\n", stderr); return 1;
+    }
+    if (runtime_has_static_entry(return_pc, 0)) {
+        std::fputs("Return sentinel unexpectedly compiled\n", stderr); return 1;
+    }
+    runtime_call_push_return(return_pc);
     runtime_dispatch(g_cpu.R[15]);
+    const uint32_t final_depth = runtime_call_stack_depth();
+    std::printf("Host return frame: before=%u after=%u\n", initial_depth, final_depth);
+    if (final_depth != initial_depth) {
+        std::fputs("Generated return did not consume host frame\n", stderr); return 1;
+    }
     const auto actual=bus.read32(0x02000000u);
     std::printf("Generated ARM execution: R0=%u RAM=%u PC=%08x\n",g_cpu.R[0],actual,g_cpu.R[15]);
     if(g_cpu.R[0]!=42||actual!=42||g_cpu.R[15]!=0x080000e0u) return 1;
