@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       probe_recompiler:
-        description: "Also test the experimental host recompiler toolchain"
+        description: "Test generated native execution on host (no commercial ROMs)"
         type: boolean
-        default: false
+        default: true
   push:
     branches: [main]
 permissions:
@@ -37,6 +37,10 @@ jobs:
           test -x "${ANDROID_HOME}/cmake/3.22.1/bin/cmake"
       - name: Test cartridge package parser
         run: bash scripts/test-cartridge.sh
+      - name: Validate native discovery profiles
+        run: python3 scripts/test-native-profiles.py
+      - name: Test shared PET state reader
+        run: bash scripts/test-pet-state.sh
       - name: Compile mGBA core
         run: bash scripts/prepare-core.sh
       - name: Build Android APK
@@ -44,22 +48,14 @@ jobs:
       - name: Verify APK and package
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.3.0-dev.apk
-          APK=build-output/BattleNetworkDS-0.3.0-dev.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build-output/BattleNetworkDS-0.5.0-internal.apk
+          APK=build-output/BattleNetworkDS-0.5.0-internal.apk
           unzip -t "$APK"
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libpetbridge.so'
           unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libmgba_core.so'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          (cd build-output; sha256sum BattleNetworkDS-0.3.0-dev.apk > APK-SHA256.txt)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BattleNetworkDS-0.3.0-dev
-          path: |
-            build-output/BattleNetworkDS-0.3.0-dev.apk
-            build-output/APK-SHA256.txt
-            build-output/mGBA-source.txt
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+          (cd build-output; sha256sum BattleNetworkDS-0.5.0-internal.apk > APK-SHA256.txt)
+      - uses: actions/upload-artifact@v7
         with:
           name: mGBA-corresponding-source
           path: build-output/mgba-corresponding-source.tar.gz
@@ -67,7 +63,7 @@ jobs:
   recompiler-probe:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_recompiler }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - run: bash scripts/recomp-probe.sh

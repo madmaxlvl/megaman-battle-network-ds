@@ -16,3 +16,6 @@ private-roms/
 private-generated/
 recomp-work/
 *.bios
+
+__pycache__/
+*.pyc

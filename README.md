@@ -1,3 +1,7 @@
+# Internal 0.5.0 checkpoint — not a final APK
+
+See NATIVE-ROADMAP.md for status and limitations.
+
 # BattleNetworkDS 0.3.0-dev
 
 See NATIVE-ROADMAP.md for the new ROM installation foundation and limitations. This release still uses mGBA.

@@ -9,6 +9,7 @@
 #include <map>
 #include <cstdarg>
 #include "libretro.h"
+#include "pet_state.h"
 namespace {
 void* handle=nullptr; bool loaded=false, initialized=false; std::string err, directory, romPath;
 std::vector<uint8_t> rom; std::vector<int16_t> audio; std::vector<jint> video(240*160,0xff000000);
@@ -67,13 +68,8 @@ static int readRam(uint32_t address,unsigned count){
  return -1;
 }
 extern "C" JNIEXPORT jintArray JNICALL JNI(petSnapshot)(JNIEnv* e,jclass){
- // BN6 Gregar/Falzar US rev 0 only. Java hash-gates this adapter.
- int mode=readRam(0x02001B80,1),ptr=readRam(0x020093B0,4),main=-1;
- if((ptr>=0x02000000&&ptr<0x02040000)||(ptr>=0x03000000&&ptr<0x03008000))main=readRam(ptr,1);
- int phase=readRam(0x02034881,1),window=readRam(0x02035292,1),menuOpen=readRam(0x0200DF25,1);
- int kind=0;if(main==0x28||main==0x48)kind=1;else if(main==4&&mode==0x18&&menuOpen>=0&&(menuOpen&1))kind=1;else if(main==4&&(mode==8||mode==12)&&phase==8&&window>0)kind=2;
- int hp=readRam(0x0200480C,2),maxhp=readRam(0x0200480E,2);
- int state=readRam(0x0200DF20,1),cursor=readRam(0x0200DF24,1),hold=readRam(0x0200DF29,1);
- int chat=readRam(0x02001B90,1),chatFlags=readRam(0x02009F38,1);int chatActive=(chat<0||chatFlags<0)?-1:((chat!=0||(chatFlags&0x80))?1:0);
- jint data[]={kind,main,mode,hp,maxhp,state,cursor,hold,phase,window,menuOpen,chatActive};auto a=e->NewIntArray(sizeof(data)/sizeof(data[0]));if(a)e->SetIntArrayRegion(a,0,sizeof(data)/sizeof(data[0]),data);return a;
+ // Java gates this reader on both exact BN6 hashes before calling.
+ auto s=pet::readBn6(readRam);std::array<jint,18> data{};
+ std::copy(s.data.begin(),s.data.end(),data.begin());
+ auto a=e->NewIntArray(data.size());if(a)e->SetIntArrayRegion(a,0,data.size(),data.data());return a;
 }
